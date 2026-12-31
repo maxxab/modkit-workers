@@ -1,10 +1,9 @@
 # Explicit Workers installation closure
 
-This source candidate includes immutable initial/grants resources and an inert
-manifest. It is **not database-installation-ready**: connection-free source
-controls and the bounded package checks below do not prove PostgreSQL execution,
-restricted-role ACL qualification or full runtime behavior. Canonical production
-trees remain gated.
+The package supplies immutable SQL and a manifest. Applications own installation
+and transactions. Follow the [operator procedure](native-worker-runtime.md#operator-procedure)
+for the supported PostgreSQL-local profile and [CI scope](postgresql-ci.md#installed-runtime-checks)
+for the disposable database checks.
 
 ## Trusted caller and roles
 
@@ -87,8 +86,7 @@ After checking the Workers descriptor and actual Events dependency, bind the six
 native parameters: component 'workers', version1, raw32 Workers aggregate,
 'modkit-pg-ab-2', 'MKSC-1', 'MKPF-1'. SQL supplies applied_at explicitly with
 database clock_timestamp(). Use native $1 through $6 parameter transport, not
-interpolation or a general SQL rewriting layer. The future native test must
-demonstrate this transport; source regex checks are not execution evidence.
+interpolation or a general SQL rewriting layer. The hosted installation test binds all six values.
 Plain INSERT only: duplicate receipts fail rather than silently succeeding.
 Direct restricted access to schema_versions is denied.
 
@@ -115,15 +113,6 @@ interpreter, optional dependency or later archive. Documentation changes after
 that checkpoint require refreshed artifact evidence before publication; they do
 not invalidate unchanged source-test evidence.
 
-Accepted unpublished candidate metadata selects Events0.2.0 and Workers0.1.0,
-with Workers requiring Events>=0.2,<0.3. Remaining gates include real
-restricted-role PostgreSQL installation, ACLs, parameter transport, native
-adapters, recovery/process-loss scenarios, optional drivers, the interpreter/
-platform matrix, CI and coordinated Events-first release. No native success is
-inferred from source tests, package installation or historical fixture disposal.
-
-This candidate remains NOT_RELEASE_QUALIFIED; outstanding Events final-release
-requirements remain mandatory. No --no-deps or source PYTHONPATH workaround
-counts as artifact acceptance. Windows resource transport remains unsupported.
-No database/container/network/build/install operation is part of the
-connection-free source tests.
+That checkpoint predates the installed PostgreSQL checks. The current native
+pair uses Workers 0.1.1 and Events 0.2.1. Windows migration transport remains
+unsupported. Connection-free source tests run independently of database CI.

@@ -1,5 +1,9 @@
 # Job listing SQL
 
+The qualification notes below cover historical revisions. For current support,
+see [installed runtime checks](postgresql-ci.md#installed-runtime-checks) and the
+[operator procedure](native-worker-runtime.md#operator-procedure).
+
 W03 lists complete jobs in the caller's read-committed PostgreSQL transaction.
 It accepts the existing namespace, optional (created_at, work_id) cursor, and limit
 parameters. The namespace must be the bytes for jobs. Both cursor fields must be

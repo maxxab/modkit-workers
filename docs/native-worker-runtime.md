@@ -1,8 +1,95 @@
 # Restricted native job worker
 
-This is a one-slot synchronous DB-local execution profile. It is not a general
-worker, automatic recovery service, or production-readiness declaration. Native
-startup/combined runtime qualification remains separately gated.
+This profile runs one synchronous database-local job at a time. The application
+owns deployment, permissions, business SQL and recovery decisions.
+
+## Operator procedure
+
+### First deployment
+
+1. Use the approved release pair in an isolated Linux x86_64 virtual environment.
+   The shared qualification profile uses standard GIL-enabled CPython 3.13.5,
+   PostgreSQL 17.11 and psycopg 3.3.8 binary with libpq 18.6. Workers also
+   exercises Linux CPython 3.12.3. The runtime checks exact layout and driver
+   details. An ordinary Python version match alone is insufficient.
+
+   ```sh
+   python -m pip install "modkit-events[native]==0.2.1" "modkit-workers[native]==0.1.1"
+   python -m pip check
+   ```
+
+2. Follow [installation](installation.md) on an empty schema under the approved
+   installation owner. Check both committed migration receipts and role grants
+   independently. An installation already on the 0.1.0 and 0.2.0 schema pair
+   uses the same SQL digests. Compare those digests before changing binaries.
+   Never rerun initial SQL against existing data. For a mismatched schema stop
+   admission and investigate the migration history.
+3. Give the worker login only `modkit_runtime` and the minimum application table
+   rights. Bind all business writes to the supplied `DbLocalRoot.connection`.
+   Use a unique business key, such as the authorized work ID, and record enough
+   information to reconcile a dispatch. Reject incompatible payloads before
+   enqueue. No provider calls or independent commits belong in this handler.
+4. Start a fresh worker interpreter using the construction sequence below.
+   In a **separate fresh interpreter**, configure [recovery](native-recovery.md)
+   with `modkit_reconciler` authority over the exact jobs namespace. Keep its
+   privileges separate from execution. The disposable test code in
+   [worker_fixture.py](../scripts/worker_fixture.py) and
+   [check_process_loss.py](../scripts/check_process_loss.py) shows API wiring.
+   Its credentials, test authority, injected exits and timeouts are fixture-only.
+
+### Startup and health
+
+- Require successful profile validation, verified E33 receipts on both worker
+  connections and a ready worker snapshot before directing normal work to this
+  instance. Check `owner.snapshot().startup_verified` and progress of
+  `committed_pages` or `committed_sweeps` independently for recovery. Its
+  readiness can be false during a scan.
+- Alert on stalled progress, failed startup, held jobs, unresolved cleanup or
+  unknown outcomes. Record the reason, attempt and identifiers without payloads
+  or credentials. A transient false readiness signal alone cannot establish
+  process death. Verify one representative transaction and its business row from
+  a second connection before increasing capacity.
+
+### Stop and restart
+
+- On termination call `worker.request_stop()`, then `worker.stop(timeout=...)`.
+  Keep the owner alive while admitted work drains. Allow enough time for
+  renewals, settlement, cleanup and scheduling before host termination. For
+  recovery set the stop event and wait for `run_recovery_host` to return.
+- Only a clean stop with no unresolved ownership permits routine replacement.
+  A caller timeout only ends the wait. Continue observing the retained owner.
+  Do not force-close borrowed connections, issue new work with the same
+  ownership, reset the registry or automatically replay a dispatch.
+- Recovery host code 0 means clean stop, 78 indicates startup refusal and 70
+  indicates runtime failure or uncertainty. Inspect snapshots and durable state
+  before replacement. Correct configuration failures first. After process loss
+  verify the original owner and database transaction have ended. Start a fresh
+  authorized recovery interpreter with a new ledger and connection. Let E13
+  rescan from its initial cursor. A killed process can lose a local cursor
+  after committing a page.
+
+### Reconcile uncertainty
+
+Read the current record through W02 from an independent authorized transaction.
+Compare its work ID, ownership revision, cycle, attempt and dispatch with the
+transactional business evidence. Use database time to evaluate the lease.
+
+| Observation | Action |
+| --- | --- |
+| Expired claim with no dispatch | Let E13 apply the queue policy. Accept a new claim only under a new fence. |
+| Running after loss of the worker | Let E13 classify the expired dispatch. Keep ambiguous effects held. |
+| Success with matching business evidence after a lost acknowledgement | Preserve the committed result. Do not run the handler again. |
+| Held, missing or contradictory evidence | Isolate the job, retain identifiers and escalate for an authorized decision. |
+| Stale fence or revoked ownership | Stop the old attempt. Re-read the durable state and disregard late completion. |
+
+Only an authorized reconciler with **independent evidence** may resolve a held
+job. Persist the immutable decision, operation ID and full
+[Events E31 request](https://github.com/maxxab/modkit-events/blob/v0.2.1/docs/native-held-resolution.md)
+before issuing it. Require commit acknowledgement and verify the receipt and
+business state. If the acknowledgement was lost, reconcile using the same request
+and operation ID. A retry needs positive evidence of replay safety, a compatible
+policy and remaining budget. Elapsed time, a missing row or process exit alone
+does not prove safety. Preserve uncertain states for review.
 
 ## Imports and construction
 
@@ -195,12 +282,10 @@ automatic E13 recovery, or lossless cross-process incident handoff is promised.
 
 ## Evidence limits
 
-Pure tests use real bounded threads and canonical pure configuration logic, with
-explicit test-only driver/resource doubles where the optional driver is absent.
-They do not qualify actual connections, E33 installation, business transactions,
-native memory/accounting or combined runtime behavior. Independent source review
-and a separately reviewed/released isolated native packet are still required.
-
+The [installed runtime checks](postgresql-ci.md#installed-runtime-checks)
+exercise real local transactions and process exits. They do not establish
+throughput, a maximum recovery time, network partition behavior, provider
+safety or the correctness of application authorization.
 
 ## Bound startup admission
 

@@ -1,21 +1,24 @@
 # modkit-workers
 
 Python 3.12+ worker contracts and bounded execution for applications that own
-their job queue. The MIT-licensed package requires `modkit-events>=0.2,<0.3`.
+their job queue. The MIT-licensed package requires `modkit-events>=0.2.1,<0.3`.
 Events works independently of Workers.
 
 ## Install
 
-When using GitHub release assets, download the wheels from
-[Events 0.2.0](https://github.com/maxxab/modkit-events/releases/tag/v0.2.0)
-and [Workers 0.1.0](https://github.com/maxxab/modkit-workers/releases/tag/v0.1.0)
-into a clean virtual environment's working directory. Verify their SHA256 values
-against the release notes and install both together.
+Use a clean virtual environment. The native profile also requires the
+[PostgreSQL operator procedure](docs/native-worker-runtime.md#operator-procedure).
 
 ```sh
-python -m pip install --no-index modkit_events-0.2.0-py3-none-any.whl modkit_workers-0.1.0-py3-none-any.whl
+python -m pip install "modkit-workers==0.1.1"
 python -m pip check
 ```
+
+For offline installation, verify the [Events 0.2.1](https://github.com/maxxab/modkit-events/releases/tag/v0.2.1)
+and [Workers 0.1.1](https://github.com/maxxab/modkit-workers/releases/tag/v0.1.1)
+release checksums. Install both wheels with `python -m pip install --no-index ./*.whl`
+in a clean directory containing those wheels. Include the driver wheels and
+their dependencies when requesting the native extra.
 
 ## Run one batch
 
@@ -68,14 +71,15 @@ psycopg 3.3.8 binary and libpq 18.6. Never bypass profile checks. The optional
 extras select dependencies. They do not provide a service or general PostgreSQL
 support through the Events SQLite SQLAlchemy adapter.
 
-The [native JobWorker](docs/native-worker-runtime.md) is an experimental,
-single-slot synchronous worker restricted to database-local handlers and
-absent protected material. [Recovery](docs/native-recovery.md) requires a
-supported interpreter, driver and application-owned database authority.
-External calls, GPU inference and automatic retries after an uncertain commit
-are outside this profile. Production runtime and failure recovery qualification
-remain open. Earlier checkpoints in the native guides describe specific test
-revisions and bounded results.
+The [native JobWorker](docs/native-worker-runtime.md) runs one synchronous
+job at a time. Its supported business writes share the original PostgreSQL
+transaction with completion. Jobs must have absent protected material. Run
+[recovery](docs/native-recovery.md) separately under its own service identity.
+The shared qualification profile is Linux x86_64 CPython 3.13.5 with the GIL,
+PostgreSQL 17.11, Events 0.2.1 and the exact binary driver above. Workers
+also exercises CPython 3.12.3. External calls, GPU inference, automatic replay
+of ambiguous effects and deployment configuration are outside this profile.
+See [the installed test scope](docs/postgresql-ci.md#installed-runtime-checks).
 
 [Migration resources](docs/installation.md) expose SQL to the application.
 Importing Workers never installs a schema or starts a service. Windows tests

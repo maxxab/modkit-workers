@@ -1,5 +1,9 @@
 # Native job preparations
 
+The qualification notes below cover historical revisions. For current support,
+see [installed runtime checks](postgresql-ci.md#installed-runtime-checks) and the
+[operator procedure](native-worker-runtime.md#operator-procedure).
+
 This optional module supplies the fixed W01 submission, W02 complete protected-record read and W03 bounded listing profiles to Events' shared native issuer. It does not manage transactions, execute handlers, grant access to protected material, or qualify the broader Workers runtime. Native PostgreSQL qualification and final installed-resource/grant checks are separate gates.
 
 **Qualification status: NOT_READY.** Independent review accepted the source and bounded W01/W02 native checks against Events revision 63b9f6c and Workers revision b44d1bf. Actual preparation functions and the common issuer passed submission, complete protected-record and missing reads, identical duplicate submission, and caller-owned rollback/commit checks. The tested profile retained PostgreSQL 18.1, psycopg 3.3.8, libpq 180006, a 256 KiB string value, 20-second statement limits and one CPU. The Events SQL fix closes the original timeout regression for this profile.

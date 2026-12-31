@@ -1,8 +1,9 @@
 # Job acquisition SQL
 W05 composes the shared Events E04 acquisition operation with complete job material.
 Workers depends on Events; Events does not import or depend on Workers.
-This source is NOT_READY. The bounded native checks below passed; production
-manifests/grants, installed artifacts and adapter/runtime integration remain open.
+See [installed runtime checks](postgresql-ci.md#installed-runtime-checks) for
+the supported DB-local profile. Earlier qualification notes below refer to
+specific source snapshots.
 
 ## Contract
 The existing seven inputs are namespace (exact bytes jobs), paired command/version

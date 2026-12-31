@@ -1,5 +1,9 @@
 # modkit-workers package layout and readiness
 
+The qualification notes below cover historical revisions. For current support,
+see [installed runtime checks](postgresql-ci.md#installed-runtime-checks) and the
+[operator procedure](native-worker-runtime.md#operator-procedure).
+
 ## Cloud qualification checkpoint: 2026-11-10
 
 The current source wheel was freshly built from Workers

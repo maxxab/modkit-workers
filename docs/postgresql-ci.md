@@ -1,74 +1,32 @@
 # Workers PostgreSQL composition CI
 
-## Design and scope
+## Installed runtime checks
 
-Use a fresh GitHub-hosted PostgreSQL 17.11 service to test the installed Workers
-package over its verified Events dependency. This is a separate synthetic
-installation/ACL gate, not a deployment or native recovery runner. The existing
-local/cloud databases and historical native packets are not used.
+Each GitHub-hosted Linux job starts a fresh PostgreSQL 17.11 service on
+loopback with synthetic fixture identities. The shared qualification profile
+uses exact CPython 3.13.5. Workers repeats the checks on CPython 3.12.3. Both
+jobs build the pinned Events and Workers wheels, verify their metadata and SQL
+and install the native extra in a clean environment outside the source trees.
 
-The selected approach follows the already passing Events fixture at
-`9362f0d318c762283f70b18c4f2907f1fda39f8b`. A standalone, Workers-specific checker
-keeps the fixed repository/context/database guards explicit. Importing the Events
-checker while bypassing its Events-only entry guard would obscure the scope;
-installing PostgreSQL on a shared computer would add unnecessary persistent state.
-Neither alternative is used. Events product bytes are identical to the earlier
-`ef84ecbe3fdc65c7922ea954e619c1743efc7f67` pin.
+The fixture checks migration ordering, rollback, committed receipts,
+least-privileged roles and denied operations. Its business table grants only
+INSERT and SELECT to the runtime role. It then runs the following cases.
 
-Use the same immutable official image digest as Events, loopback-only access, a
-ten-minute job limit, no persistent volumes and no existing secrets. Public
-synthetic fixture credentials create only a fresh bootstrap login plus four
-least-privileged fixture logins and their NOLOGIN product roles. Bootstrap closes
-before installation. Actions owns teardown; no custom cleanup or uncertain retry
-is allowed. The checker refuses existing roles, schemas and public objects,
-inherited PostgreSQL environment values, arbitrary arguments and other targets.
+| Boundary | Required observation |
+| --- | --- |
+| Handler raises after writing | The business insert rolls back. E11 records failure. |
+| Running handler and stop request | Another connection renews the lease during drain. A short wait reports incomplete shutdown. The effect and E10 commit together, then cleanup releases the registry. |
+| Process dies after claim | E13 requeues the undispatched claim under a new revision. |
+| Process dies during the handler | Uncommitted writes disappear and the expired dispatch becomes held. An evidence-backed E31 rejection replay returns the same receipt. |
+| Process dies after database commit, before acknowledgement | W02 and the business table retain one success. Recovery leaves it unchanged. |
+| Recovery dies after page commit | A fresh owner scans without replaying the committed transition. Both old lease renewals fail with PZ003. |
+| Reconciler cancels a running handler | The old worker reports uncertainty and cannot commit its write. A new connection sees held work after child exit. |
 
-## Implementation plan
-
-> For agentic workers: use the existing assigned native worker and
-> superpowers:executing-plans for implementation, with independent peer review.
-
-Architecture: an isolated installed-pair checker against a disposable hosted
-PostgreSQL service. Tech stack: GitHub Actions, Python3.13.5, psycopg3.3.8, SQL.
-Spec: the Design and scope section above.
-
-Goal: prove the exact installed pair's composition order, transaction/receipt and
-least-privilege SQL boundaries on a fresh fixture.
-
-Files: add `scripts/check_postgres.py` and `tests/test_postgres_ci.py`; update the
-workflow, pinned dependency, source-only test inventory and this document. No
-production source changes are planned. The existing package/finite-profile lanes
-remain required and do not gain service access.
-
-- [x] Add failing offline controls for fixed CI context/target, clean-server
-  refusal, the exact dependency digest, the seven Worker signatures and ACLs,
-  and entry refusal before driver import. Preserve the empty-service regression.
-- [x] Implement the fixed fixture guard/bootstrap, then verify Workers SQL fails
-  without Events under a correctly selected owner with CREATE and no-login flags.
-  Require the intended PZ011 namespace/dependency error, acknowledged transaction
-  rollback and an independent observer confirming no residual schema.
-- [x] Install Events SQL/grants and its six-field owner receipt in a transaction.
-  Then install Workers SQL/grants and its receipt, prove intentional rollback,
-  uncommitted isolation and acknowledged commit. Use Events' unchanged shared
-  receipt template with Workers values; never rewrite packaged SQL placeholders.
-- [x] Compare the actual Workers catalog with all seven exact signatures and
-  security attributes, not merely a count. Check the complete three-role execute
-  matrix, actual receipt/W02 reads, forbidden table/schema/function access and
-  owner/bootstrap role-switch refusal. This does not test all job semantics.
-- [x] Build and audit both wheels from verified source, install outside both
-  checkouts, and run the checker using isolated exact Python 3.13.5/psycopg3.3.8.
-- [x] Run focused/full offline, lint/format/type, build/private-file checks;
-  independently review the executable scope before publication. Commit and push,
-  then inspect exact-commit hosted results and preserve failed evidence honestly.
-
-## Acceptance and remaining limits
-
-A successful run proves only this fresh installed-pair installation, receipt,
-rollback and ACL scope. It does not qualify managed native transport, runtime job
-semantics, fault/recovery scenarios, optional service combinations, deployment,
-ERP integration or release readiness. Old UNKNOWN outcomes and consumed grants
-remain unchanged. No real PostgreSQL result is claimed until the hosted job passes.
-
+These tests use actual child process exits, independent connections and database
+time. They do not simulate a whole-cluster outage or qualify external calls.
+See [operator procedure](native-worker-runtime.md#operator-procedure). The
+standalone historic transport adapter and the following earlier results retain
+their own evidence and scope.
 
 ## First hosted execution and correction
 
@@ -128,13 +86,8 @@ Managed native transport, job execution/recovery/fault cases, optional service
 combinations, deployment, ERP integration and release readiness remain unqualified
 by this lane. The older operational packets and grants are not reused.
 
-## Current package dependency qualification
+## Current dependency
 
-Package and disposable PostgreSQL composition CI now pin Events
-`8597f764e46898616abad39f3c6a2aaafb9b8709`, which includes the bounded retry-delay correction.
-The production-source difference from the earlier `9362f0d318c762283f70b18c4f2907f1fda39f8b`
-is limited to `retry.py`; packaged SQL and its migration digest are unchanged.
-The standards-checker checkout follows the same current CI pin; its source is
-unchanged. Historical references above and the manual native transport harness
-retain their original pins. This update does not requalify native transport,
-resolve historical UNKNOWN outcomes, or establish ERP/Flutter readiness.
+The exact Events commit, version and migration digest are recorded in
+[ci_dependency.json](../scripts/ci_dependency.json). The workflow checks these
+pins before building and exercises the installed pair from the same source.

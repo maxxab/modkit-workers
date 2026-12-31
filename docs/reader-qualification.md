@@ -17,7 +17,7 @@ candidate, which now includes the initial SQL, grants resource and verified
 manifest. The inert manifest()/read_sql() API validates those resources; it does
 not apply SQL or attest to a successful database installation. See
 [installation closure](installation.md) for the current boundary and remaining
-gates. Do not deploy this NOT_READY candidate.
+gates. The following historical results predate the installed runtime suite.
 
 ## Historical reader-only bounded evidence
 
@@ -45,9 +45,9 @@ start a server, install a package, or claim release readiness.
 
 Foreign inbox collision coverage needs a real separately scoped E03 producer.
 Lifecycle/concurrent writer coverage, all three adapter recipes, real runtime
-grant acceptance and the full PostgreSQL matrix remain open. Exact current
-Events/Workers migration digests are present and checked as inert resources;
-successful database installation of that combined closure remains unqualified.
+grant acceptance across all environments and the full PostgreSQL matrix remain
+open. See [PostgreSQL CI](postgresql-ci.md#installed-runtime-checks) for the
+current installed-pair checks.
 W03 and W05 have separate bounded evidence and limits in
 [job listing](job-listing.md) and [job acquisition](job-acquisition.md).
 Those results do not qualify the complete installation or PostgreSQL matrix.

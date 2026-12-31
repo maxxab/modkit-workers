@@ -1,16 +1,10 @@
-# Restricted job recovery: S2 adapter source boundary
+# PostgreSQL-local job recovery
 
-S2 adds the one-lane native adapter to the accepted S1 scalar owner. It consumes
-Events-owned recovery requirements and exact native E33/E13 issuers, not generic
-SQL/prepare, guessed M/R constants or a production test double. Unavailable
-profile/driver/issuer support fails closed before supported setup/adoption.
-There is no installation, connection factory, reconnect or domain reset.
-
-This source is qualified only by connection-free tests with immutable baseline
-imports and private future-interface stand-ins. Those tests do not prove actual
-native capability, transaction outcomes, process-death survival, authority,
-deployment or WS-7. Combined Events/Workers source review and a common supported
-profile precede separately authorized native/runtime qualification.
+A separately hosted owner uses the Events E33 readiness and E13 recovery
+operations. Follow the [operator procedure](native-worker-runtime.md#operator-procedure)
+before startup and when resolving lost ownership. The application supplies
+authorized connections and decides when to restart a failed process. Native
+setup rejects unsupported drivers and interpreter layouts.
 
 ## Public leaves and supported startup
 
@@ -137,13 +131,11 @@ run_recovery_host returns0 only for clean STOPPED;78 for known pre-start refusal
 UNKNOWN regardless of shell status. Repeated run fails; stopped owners do not
 restart. Unit stand-ins do not make these exit codes operational qualification.
 
-## Verification and remaining gates
+## Verification
 
-Only the three named connection-free unit modules are authorized in S2. They use
-private in-memory lane stand-ins, fake monotonic progression and no real process
-host, native connection, fixture, socket, database, service or broker. Bytecode
-writes and plugin autoload are disabled; a separate unused pycache prefix avoids
-reading retained excluded bytecode. pytest cacheprovider and Ruff caches are off.
+The [installed tests](postgresql-ci.md#installed-runtime-checks) exercise
+durable page commits, restart after process loss, stale leases and held work.
+The following design checks describe separate connection-free tests.
 
 Connection-free adapter regressions also use complete canonical WorkObservation
 postimages for queued, expired, failed and held, not only empty pages. They check
@@ -165,13 +157,6 @@ driver fact inspection is simulated; native modules and registry configuration
 are forbidden in that check. Exact supported finite hosts exercise all 17 real
 minima; broader scalar hosts must refuse before driver inspection. This does not
 certify an installed driver or admit native resources.
-
-Independent source review/QA must compare exact scalar/profile/lifetime paths
-and tests against the accepted design. The native positive capability/adapter,
-M/R pre-issue enforcement, actual root/commit/close, supported driver profile,
-real W01/W05/E06/E10/E05 cases and independent process-survival tests remain
-unqualified. E31 and its fixture/runtime gate are unchanged. No runtime/WS-7,
-deployment, full-product readiness or native closure is claimed by this source.
 
 Correction v2 adds one optional monotonic continuity baseline and one sticky clock-fault boolean (+56 logical bytes). Q now charges seven clock/scratch occurrences and five booleans. Drain expiry at or after the deadline is authoritative after control returns, preserves committed counts, reports unresolved/nonclean host70; timely completed stops ignore later historical deadline expiry.
 
@@ -275,9 +260,6 @@ UUID and scalar guards and all accounting equations remain unchanged: Q444,
 E_summary6212, cursor152/phase6064. No ABI,17-limit vector,D2,cleanup4096, driver,
 SQL, authorization or adapter lifecycle change is introduced.
 
-This source extension is a qualification candidate. Host3.12 monkeypatch tests
-exercise selector branches and refusal behavior; they are NOT actual3.13 product
-qualification. Independent source/pure review and an explicitly released
-immutable actual3.13 product packet must establish complete product-carrier and
-retained-graph compatibility before a support claim. Native/DB/process-loss
-qualification remains a separate later gate.
+The shared qualification profile uses actual CPython 3.13.5 on Linux
+x86_64. Workers also exercises Linux CPython 3.12.3. A scalar-only test on
+another interpreter does not qualify that interpreter for native recovery.
