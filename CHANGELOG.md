@@ -47,6 +47,8 @@
 - **workers:** finalize coordinator allocation failures ([00cd5ae7368e](https://github.com/maxxab/modkit-workers/commit/00cd5ae7368e271acadf402c1fd2eadc510a7913))
 - **runtime:** close unstarted coroutines from invalid worker hooks ([4403bda2531f](https://github.com/maxxab/modkit-workers/commit/4403bda2531f0c6835051f57affbdc4b91104cf4))
 - **packaging:** resolve the native driver through the verified Events release ([8030c7310e71](https://github.com/maxxab/modkit-workers/commit/8030c7310e712fd484049e37d5f5c44bd2d33ecd))
+- **native:** preserve suspended application work on invalid returns ([c6de4d54b57a](https://github.com/maxxab/modkit-workers/commit/c6de4d54b57a9126c78e62395f1926cd396cf3ff))
+- **recovery:** reject deferred bindings and retain uncertain authority cleanup ([141b31f3ee4a](https://github.com/maxxab/modkit-workers/commit/141b31f3ee4a6a1eebe4c534853aa84cbbd0061b))
 
 ### Documentation
 
@@ -74,6 +76,7 @@
 - **qualification:** record fresh installed Workers checks ([68111ed099a2](https://github.com/maxxab/modkit-workers/commit/68111ed099a2dac3f9776838bfff334793e6e144))
 - **ci:** record verified package matrix result ([45506294e41d](https://github.com/maxxab/modkit-workers/commit/45506294e41dc60c6af2475fd832210e7f6b024d))
 - **qualification:** record passing PostgreSQL composition gate ([c792df1de037](https://github.com/maxxab/modkit-workers/commit/c792df1de037ee5caabeadfae60188fb513ff72c))
+- **operations:** document PostgreSQL-local worker startup and recovery ([c8c6fa1183f8](https://github.com/maxxab/modkit-workers/commit/c8c6fa1183f8b7702dc0fb459a25dd6009bee3c1))
 
 ### Testing
 
@@ -90,6 +93,7 @@
 - **transport:** prepare inert native schedule and offline refusal controls ([2a2e6cc9bec7](https://github.com/maxxab/modkit-workers/commit/2a2e6cc9bec7baf542e0b55273a8550e4c0ecb08))
 - **workers:** add measured native transport adapter ([ced5ebb050f5](https://github.com/maxxab/modkit-workers/commit/ced5ebb050f5671a406e31e023e7cce54b557147))
 - **workers:** isolate transport origin budget probe ([822e77194935](https://github.com/maxxab/modkit-workers/commit/822e7719493587ae4e33caffe0e900e1822c1799))
+- **postgres:** verify the installed 0.1.1 worker and recovery pair under process loss ([c37387296e73](https://github.com/maxxab/modkit-workers/commit/c37387296e7332ef2d37a0011f7220143371cafb))
 
 ### CI/CD
 
