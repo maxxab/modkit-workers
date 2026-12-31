@@ -45,6 +45,8 @@
 - **ci:** reject untracked dependency source files ([44f859a53563](https://github.com/maxxab/modkit-workers/commit/44f859a5356357eb10d527bf88a8f59bc23fd929))
 - **workers:** reject deferred application binding callbacks ([e530e6494bae](https://github.com/maxxab/modkit-workers/commit/e530e6494baec075fa54ab82f53dbc4ae6df496b))
 - **workers:** finalize coordinator allocation failures ([00cd5ae7368e](https://github.com/maxxab/modkit-workers/commit/00cd5ae7368e271acadf402c1fd2eadc510a7913))
+- **runtime:** close unstarted coroutines from invalid worker hooks ([4403bda2531f](https://github.com/maxxab/modkit-workers/commit/4403bda2531f0c6835051f57affbdc4b91104cf4))
+- **packaging:** resolve the native driver through the verified Events release ([8030c7310e71](https://github.com/maxxab/modkit-workers/commit/8030c7310e712fd484049e37d5f5c44bd2d33ecd))
 
 ### Documentation
 
@@ -95,6 +97,8 @@
 - **packaging:** verify pinned source and installed package pairs ([e1378564188f](https://github.com/maxxab/modkit-workers/commit/e1378564188fd18c6c171f2caf8e84c1d2da234f))
 - **postgres:** verify fresh Workers composition on PostgreSQL 17 ([88742661572a](https://github.com/maxxab/modkit-workers/commit/88742661572a9bcb0e2316d58b5565c2f5f0e90f))
 - **workers:** qualify current Events retry correction ([e66c72cdfb09](https://github.com/maxxab/modkit-workers/commit/e66c72cdfb0918ba846681a38b85f77ea450170d))
+- validate first pushes from the reviewed adoption baseline ([878ca6319104](https://github.com/maxxab/modkit-workers/commit/878ca6319104283d1d3f1580b607c5e8a906eec9))
+- **release:** verify tagged archives before manual trusted publishing ([37829360b895](https://github.com/maxxab/modkit-workers/commit/37829360b8951383c52384a131ccf8275099d22d))
 
 ### Maintenance
 
