@@ -51,6 +51,7 @@ def main() -> None:
         workflow = project / ".github/workflows/ci.yml"
         workflow.parent.mkdir(parents=True)
         shutil.copyfile(source / ".github/workflows/ci.yml", workflow)
+        shutil.copyfile(source / ".github/workflows/release.yml", workflow.with_name("release.yml"))
         for name in (
             "pyproject.toml",
             "README.md",
@@ -85,6 +86,7 @@ def main() -> None:
             "scripts/check_source.py",
             "scripts/ci_dependency.json",
             ".github/workflows/ci.yml",
+            ".github/workflows/release.yml",
             "src/modkit_workers/py.typed",
             "tests/_resource_fixtures.py",
             "src/modkit_workers/persistence/sql/0001_initial.sql",

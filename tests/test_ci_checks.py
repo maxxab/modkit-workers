@@ -273,3 +273,23 @@ def test_native_extra_selects_the_verified_events_driver():
     assert [Requirement(item) for item in dependencies] == [
         Requirement("modkit-events[native]>=0.2,<0.3")
     ]
+
+
+def test_publishing_verifies_archives_before_using_a_separate_trusted_job():
+    workflow = (SCRIPTS.parent / ".github/workflows/release.yml").read_text()
+    assert "workflow_dispatch:" in workflow
+    assert "github.ref_type == 'tag'" in workflow
+    verify, publish = workflow.split("  publish:\n")
+    assert "id-token: write" not in verify and "id-token: write" in publish
+    assert "git merge-base --is-ancestor" in verify
+    assert "gh run list --workflow ci.yml" in verify
+    assert "gh release download" in verify
+    assert "cmp release-dist/*.tar.gz source-check/*.tar.gz" in verify
+    assert "cmp release-dist/*.whl rebuilt/*.whl" in verify
+    assert "check_wheel.py" in verify
+    assert "environment: pypi" in publish and "needs: verify" in publish
+    assert "actions/checkout" not in publish and "pip install" not in publish
+    assert "digest-mismatch: error" in publish and "skip-existing: false" in publish
+    assert "pypa/gh-action-pypi-publish@" in publish
+    for name in ("wheel_sha256", "sdist_sha256"):
+        assert "inputs." + name in verify and "inputs." + name in publish
