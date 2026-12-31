@@ -255,3 +255,9 @@ def test_pinned_dependency_rejects_local_source_changes(dependency_checkout, cha
             git("add", str(path))
     with pytest.raises(ValueError, match="dirty"):
         module.verify_dependency(root, events)
+
+
+def test_first_push_validates_every_commit_since_reviewed_history_adoption():
+    workflow = (SCRIPTS.parent / ".github/workflows/ci.yml").read_text()
+    assert "BASE=e960986c160ca639406188cca46d56c4d1a715b2" in workflow
+    assert 'standards.py check --base "$BASE" --head "$HEAD"' in workflow

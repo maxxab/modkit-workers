@@ -40,13 +40,8 @@ jobs:
           elif [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
             BASE=$BEFORE
           else
-            MESSAGE=$(mktemp)
-            trap 'rm -f "$MESSAGE"' EXIT
-            for COMMIT in $(git rev-list --reverse --topo-order "$HEAD"); do
-              git show -s --format=%B "$COMMIT" > "$MESSAGE"
-              python .ci-standards/.development-standards/standards.py validate-message "$MESSAGE"
-            done
-            BASE=$HEAD
+            # The reviewed pre-adoption histories contain non-conventional subjects.
+            BASE=e960986c160ca639406188cca46d56c4d1a715b2
           fi
           python .ci-standards/.development-standards/standards.py check --base "$BASE" --head "$HEAD"
   package:
