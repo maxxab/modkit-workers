@@ -1,6 +1,7 @@
 """Actual async source hooks and deterministic caller-task cancellation boundaries."""
 
 import asyncio
+import inspect
 from contextvars import ContextVar
 from functools import partial
 
@@ -594,3 +595,25 @@ async def test_source_suppressed_cancellation_is_normal_control_flow(phase):
     assert not task.cancelled()
     assert len(suppressed) == 1
     assert source.events == ["acquire", *source.batch, "shutdown"]
+
+
+@pytest.mark.parametrize("phase", ["acquire", "execute", "shutdown"])
+async def test_invalid_nested_coroutine_is_closed_without_running(phase):
+    async def unexpected():
+        raise AssertionError("Must never run")
+
+    result = unexpected()
+    source = LocalSource(("item",))
+
+    async def invalid(*args):
+        return result
+
+    setattr(source, phase, invalid)
+    try:
+        with pytest.raises(TypeError, match=phase):
+            await runtime.run_batch_async(source, request())
+        assert inspect.getcoroutinestate(result) == inspect.CORO_CLOSED
+        if phase != "shutdown":
+            assert source.events[-1] == "shutdown"
+    finally:
+        result.close()

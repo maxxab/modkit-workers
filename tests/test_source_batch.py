@@ -1,6 +1,7 @@
 """Real local source hooks; no transaction, durable outcome or driver qualification."""
 
 import asyncio
+import inspect
 from functools import partial
 
 import pytest
@@ -342,3 +343,49 @@ def test_hooks_are_captured_before_acquire_mutates_source_attributes():
     source = Source((handle,))
     assert run_batch(source, request()) == 1
     assert source.events == ["acquire", handle, "shutdown"]
+
+
+@pytest.mark.parametrize("phase", ["acquire", "execute", "shutdown"])
+def test_invalid_nested_coroutine_is_closed_without_running(phase):
+    async def unexpected():
+        raise AssertionError("Must never run")
+
+    result = unexpected()
+    source = LocalSource(("item",))
+
+    def invalid(*args):
+        return result
+
+    setattr(source, phase, invalid)
+    try:
+        with pytest.raises(TypeError, match=phase):
+            run_batch(source, request())
+        assert inspect.getcoroutinestate(result) == inspect.CORO_CLOSED
+        if phase != "shutdown":
+            assert source.events[-1] == "shutdown"
+    finally:
+        result.close()
+
+
+def test_invalid_return_does_not_inspect_user_defined_class_or_cleanup_hooks():
+    class Opaque:
+        @property
+        def __class__(self):
+            raise AssertionError("invalid result must stay opaque")
+
+    with pytest.raises(TypeError, match="acquire"):
+        run_batch(LocalSource(Opaque()), request())
+
+
+def test_invalid_return_does_not_cancel_a_suspended_coroutine():
+    async def active():
+        await asyncio.sleep(0)
+
+    result = active()
+    result.send(None)
+    try:
+        with pytest.raises(TypeError, match="acquire"):
+            run_batch(LocalSource(result), request())
+        assert inspect.getcoroutinestate(result) == inspect.CORO_SUSPENDED
+    finally:
+        result.close()

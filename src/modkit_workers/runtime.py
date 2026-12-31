@@ -5,7 +5,8 @@ from __future__ import annotations
 import inspect
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
-from typing import TypeVar, cast
+from types import CoroutineType
+from typing import Never, TypeVar, cast
 
 from .handlers import InvalidWorkerConfiguration, _handler_entrypoints
 from .work_source import AcquireRequest, AsyncWorkSource, RenewalOwner, WorkSource
@@ -13,6 +14,14 @@ from .work_source import AcquireRequest, AsyncWorkSource, RenewalOwner, WorkSour
 WorkT = TypeVar("WorkT")
 
 __all__ = ["run_batch", "run_batch_async"]
+
+
+def _invalid_return(value: object, message: str) -> Never:
+    # A wrapper can pass preflight and still accidentally return a coroutine.
+    # Never resume or cancel an operation that the caller already started.
+    if type(value) is CoroutineType and inspect.getcoroutinestate(value) == inspect.CORO_CREATED:
+        value.close()
+    raise TypeError(message)
 
 
 def run_batch(source: WorkSource[WorkT], request: AcquireRequest, /) -> int:
@@ -50,13 +59,14 @@ def run_batch(source: WorkSource[WorkT], request: AcquireRequest, /) -> int:
     try:
         batch = acquire(checked)
         if type(batch) is not tuple:
-            raise TypeError("WorkSource.acquire must return an exact tuple")
+            _invalid_return(batch, "WorkSource.acquire must return an exact tuple")
         if len(batch) > limit:
             raise ValueError("WorkSource.acquire exceeded the requested limit")
         count = 0
         for work in batch:
-            if execute(work) is not None:
-                raise TypeError("WorkSource.execute must return None")
+            result = execute(work)
+            if result is not None:
+                _invalid_return(result, "WorkSource.execute must return None")
             count += 1
         return count
     except BaseException as primary:
@@ -64,8 +74,9 @@ def run_batch(source: WorkSource[WorkT], request: AcquireRequest, /) -> int:
         raise
     finally:
         try:
-            if shutdown() is not None:
-                raise TypeError("WorkSource.shutdown must return None")
+            result = shutdown()
+            if result is not None:
+                _invalid_return(result, "WorkSource.shutdown must return None")
         except BaseException as cleanup:
             if failure is None:
                 raise
@@ -106,13 +117,14 @@ async def run_batch_async(source: AsyncWorkSource[WorkT], request: AcquireReques
     try:
         batch = await acquire(checked)
         if type(batch) is not tuple:
-            raise TypeError("AsyncWorkSource.acquire must return an exact tuple")
+            _invalid_return(batch, "AsyncWorkSource.acquire must return an exact tuple")
         if len(batch) > limit:
             raise ValueError("AsyncWorkSource.acquire exceeded the requested limit")
         count = 0
         for work in batch:
-            if await execute(work) is not None:
-                raise TypeError("AsyncWorkSource.execute must return None")
+            result = await execute(work)
+            if result is not None:
+                _invalid_return(result, "AsyncWorkSource.execute must return None")
             count += 1
         return count
     except BaseException as primary:
@@ -120,8 +132,9 @@ async def run_batch_async(source: AsyncWorkSource[WorkT], request: AcquireReques
         raise
     finally:
         try:
-            if await shutdown() is not None:
-                raise TypeError("AsyncWorkSource.shutdown must return None")
+            result = await shutdown()
+            if result is not None:
+                _invalid_return(result, "AsyncWorkSource.shutdown must return None")
         except BaseException as cleanup:
             if failure is None:
                 raise
