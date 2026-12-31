@@ -13,6 +13,7 @@ from hashlib import sha256
 from typing import TYPE_CHECKING, cast
 from uuid import UUID
 
+from ._hook_results import close_unstarted
 from .context import JobContext
 
 if TYPE_CHECKING:
@@ -181,10 +182,7 @@ def _make_context(detached: _DetachedJob, attempt: int, lease: _MaterialLease) -
 def _accept_result(value, lease: _MaterialLease) -> bytes:
     lease.require()
     if type(value) is not bytes or len(value) > lease.result_limit:
-        import inspect
-
-        if inspect.iscoroutine(value) or inspect.isgenerator(value):
-            value.close()
+        close_unstarted(value)
         raise UnsupportedJobProfile("Unsupported job result")
     return memoryview(value).tobytes()
 

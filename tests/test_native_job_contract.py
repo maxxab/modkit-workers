@@ -442,3 +442,63 @@ def test_binding_cleanup_failure_does_not_turn_interruption_into_business_failur
             _ = roots[0].connection
     finally:
         invalid.close()
+
+
+@pytest.mark.parametrize("phase", ["handler", "result", "recovery"])
+@pytest.mark.parametrize("kind", ["generator", "coroutine"])
+def test_native_refusal_does_not_cancel_suspended_application_work(phase, kind):
+    import asyncio
+
+    from modkit_workers import _native_job_lifecycle as life
+    from modkit_workers import native_recovery
+
+    closed = []
+
+    def operation():
+        try:
+            yield
+        finally:
+            closed.append(True)
+
+    async def asynchronous():
+        try:
+            await asyncio.sleep(0)
+        finally:
+            closed.append(True)
+
+    deferred = operation() if kind == "generator" else asynchronous()
+    deferred.send(None)
+    try:
+        if phase == "recovery":
+            with pytest.raises(ValueError):
+                native_recovery._require_none(deferred)
+        else:
+            lease = life._MaterialLease(
+                capacity=1048576, payload_limit=128, result_limit=128, depth_limit=8
+            )
+            lease.reserve()
+
+            class Application:
+                def bind(self, root, context):
+                    return self
+
+                def __enter__(self):
+                    return self
+
+                def result(self):
+                    return deferred
+
+                def __exit__(self, *exc):
+                    return False
+
+            def handler(context):
+                if phase == "handler":
+                    return deferred
+
+            assert module()._invoke_application(
+                Application(), handler, object(), 42, object(), lease
+            ) == (False, None)
+        assert not closed
+    finally:
+        deferred.close()
+    assert closed == [True]

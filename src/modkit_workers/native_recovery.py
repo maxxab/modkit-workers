@@ -11,6 +11,7 @@ from threading import Event, RLock
 from time import monotonic
 
 from . import native_recovery_setup as _setup
+from ._hook_results import close_unstarted
 from ._native_recovery_lifecycle import _build_snapshot, _project_page, _RecoveryMaterialLease
 from .native_recovery_contracts import (
     UINT64_MAX,
@@ -43,11 +44,8 @@ def _make_lane(resources, config):
 
 
 def _require_none(value):
-    import inspect
-
     if value is not None:
-        if inspect.iscoroutine(value) or inspect.isgenerator(value):
-            value.close()
+        close_unstarted(value)
         raise ValueError("Recovery application hook must return None")
 
 

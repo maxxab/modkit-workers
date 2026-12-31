@@ -8,6 +8,8 @@ from __future__ import annotations
 from contextlib import AbstractContextManager
 from typing import TYPE_CHECKING, Protocol, cast
 
+from ._hook_results import close_unstarted
+
 if TYPE_CHECKING:
     from modkit_events.persistence.native_sync import ManagedConnection
 
@@ -105,14 +107,9 @@ def _expire_root(root: DbLocalRoot) -> None:
 
 
 def _require_none(value) -> None:
-    import inspect
-
     if value is None:
         return
-    # Dispose an accidentally returned *unstarted* Python coroutine/generator;
-    # this never purports to cancel a running native operation.
-    if inspect.iscoroutine(value) or inspect.isgenerator(value):
-        value.close()
+    close_unstarted(value)
     raise ValueError("Synchronous application hook must return None")
 
 
