@@ -261,3 +261,15 @@ def test_first_push_validates_every_commit_since_reviewed_history_adoption():
     workflow = (SCRIPTS.parent / ".github/workflows/ci.yml").read_text()
     assert "BASE=e960986c160ca639406188cca46d56c4d1a715b2" in workflow
     assert 'standards.py check --base "$BASE" --head "$HEAD"' in workflow
+
+
+def test_native_extra_selects_the_verified_events_driver():
+    import tomllib
+
+    from packaging.requirements import Requirement
+
+    config = tomllib.loads((SCRIPTS.parent / "pyproject.toml").read_text())
+    dependencies = config["project"]["optional-dependencies"]["native"]
+    assert [Requirement(item) for item in dependencies] == [
+        Requirement("modkit-events[native]>=0.2,<0.3")
+    ]

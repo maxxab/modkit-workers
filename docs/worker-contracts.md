@@ -2,7 +2,7 @@
 
 Workers root imports use only the standard library through lazy loading. This does not make Workers independent of Events: the distribution requires Events, and persistence uses Events-owned contracts. Events itself must remain usable without Workers.
 
-These unpublished pure interfaces provide explicit handler lookup, immutable execution observations, bounded acquisition arguments and application-owned source hooks. The explicit `modkit_workers.runtime.run_batch` operation below can run one synchronous application-owned batch. `JobWorker` and `EventWorker`, supervised runtime startup, adapters, services and durable execution qualification remain pending. Root imports require only the standard library; constructing `JobContext` or `AcquireRequest` explicitly uses the actual `modkit-events` pure shared contracts.
+These pure interfaces provide explicit handler lookup, immutable execution observations, bounded acquisition arguments and application-owned source hooks. The explicit `modkit_workers.runtime.run_batch` operation below can run one synchronous application-owned batch. `JobWorker` is available only through the [experimental DB-local profile](native-worker-runtime.md). No `EventWorker` or automatic service is supplied. Root imports require only the standard library; constructing `JobContext` or `AcquireRequest` explicitly uses the actual `modkit-events` pure shared contracts.
 
 ## Explicit handler registration
 

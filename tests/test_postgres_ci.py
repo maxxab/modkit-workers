@@ -228,7 +228,11 @@ def test_workflow_has_only_the_reviewed_disposable_composition_scope():
     assert "MODKIT_POSTGRES_TEST: workers-composition-v1" in job
     assert "persist-credentials: false" in job
     assert "--check-dependency-only" in job and "audit_wheel" in job
-    assert "--no-deps --no-index dist/*.whl dependency-dist/*.whl" in job
+    assert (
+        '--no-index --find-links "$STAGE/drivers" dependency-dist/*.whl "$(realpath dist/*.whl)[native]"'
+        in job
+    )
+    assert 'python" -m pip check' in job
     assert 'python" -I -B check_postgres.py' in job
     for forbidden in ("secrets.", "volumes:", "upload-artifact", "retry", "ssh", "kubectl"):
         assert forbidden not in job

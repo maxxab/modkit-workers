@@ -206,7 +206,8 @@ def main():
             "install",
             "pytest==9.2.0",
             "pytest-asyncio==1.4.1",
-            "psycopg[binary]==3.3.8",
+            f"modkit-workers[native] @ {wheel.as_uri()}",
+            str(events),
         )
         tests = temp / "tests"
         tests.mkdir()

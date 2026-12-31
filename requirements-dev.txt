@@ -8,6 +8,5 @@ SQLAlchemy[asyncio]==2.1.6
 aiosqlite==0.22.1
 redis==8.1.0
 
-# Preserved baseline development pins; no installation or resolution performed.
-# New psycopg/asyncpg/Pydantic exact development pins await authorized resolution.
-# This file alone is not a complete PostgreSQL/Pydantic qualification environment.
+psycopg[binary]==3.3.8
+hatchling==1.33.0

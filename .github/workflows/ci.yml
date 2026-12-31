@@ -19,7 +19,7 @@ jobs:
         with:
           persist-credentials: false
           repository: maxxab/modkit-events
-          ref: 8597f764e46898616abad39f3c6a2aaafb9b8709
+          ref: bf05dd8aa9ba753c3b53fe74c9fe77dbd76db32c
           path: .ci-standards
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
@@ -34,7 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$HEAD"
-          test "$(git -C .ci-standards rev-parse HEAD)" = 8597f764e46898616abad39f3c6a2aaafb9b8709
+          test "$(git -C .ci-standards rev-parse HEAD)" = bf05dd8aa9ba753c3b53fe74c9fe77dbd76db32c
           if [ "$EVENT_NAME" = pull_request ]; then
             BASE=$(git merge-base "$PR_BASE" "$HEAD")
           elif [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
@@ -76,12 +76,12 @@ jobs:
         with:
           persist-credentials: false
           repository: maxxab/modkit-events
-          ref: 8597f764e46898616abad39f3c6a2aaafb9b8709
+          ref: bf05dd8aa9ba753c3b53fe74c9fe77dbd76db32c
           path: .ci-events
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install -r requirements-dev.txt "psycopg[binary]==3.3.8" hatchling==1.33.0
+      - run: python -m pip install -r requirements-dev.txt
       - run: python scripts/check_source.py --events-root .ci-events --check-dependency-only
       - run: python -m build --wheel .ci-events --outdir dependency-dist
       - name: Install pinned Events wheel
@@ -136,7 +136,7 @@ jobs:
         with:
           persist-credentials: false
           repository: maxxab/modkit-events
-          ref: 8597f764e46898616abad39f3c6a2aaafb9b8709
+          ref: bf05dd8aa9ba753c3b53fe74c9fe77dbd76db32c
           path: .ci-events
       - name: Build and audit the exact installed pair
         run: |
@@ -162,8 +162,9 @@ jobs:
           STAGE="$RUNNER_TEMP/workers-postgres-ci"
           mkdir "$STAGE"
           python -m venv "$STAGE/venv"
-          "$STAGE/venv/bin/python" -m pip install --no-deps --no-index dist/*.whl dependency-dist/*.whl
-          "$STAGE/venv/bin/python" -m pip install 'psycopg[binary]==3.3.8'
+          python -m pip download --only-binary=:all: --dest "$STAGE/drivers" 'psycopg[binary]==3.3.8'
+          "$STAGE/venv/bin/python" -m pip install --no-index --find-links "$STAGE/drivers" dependency-dist/*.whl "$(realpath dist/*.whl)[native]"
+          "$STAGE/venv/bin/python" -m pip check
           cp scripts/check_postgres.py "$STAGE/check_postgres.py"
           cp scripts/ci_dependency.json "$STAGE/ci_dependency.json"
           cd "$STAGE"

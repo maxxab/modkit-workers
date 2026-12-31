@@ -1,0 +1,44 @@
+version: '3'
+
+vars:
+  EVENTS_ROOT: '{{.EVENTS_ROOT | default "../modkit-events"}}'
+
+tasks:
+  default:
+    desc: List available commands
+    cmds:
+      - task --list
+  setup:
+    desc: Install test and build requirements in the current virtual environment
+    cmds:
+      - python -m pip install -r requirements-dev.txt
+  test:
+    desc: Verify the clean Events checkout and run the source tests
+    cmds:
+      - python scripts/check_source.py --events-root "{{.EVENTS_ROOT}}"
+  lint:
+    desc: Check source style and consumer types
+    cmds:
+      - python -m ruff check src tests scripts
+      - python -m ruff format --check src tests scripts
+      - python -m mypy tests/typecheck_job_bindings.py tests/typecheck_native_ports.py --follow-imports=silent --warn-unused-ignores
+    env:
+      MYPYPATH: 'src{{if eq OS "windows"}};{{else}}:{{end}}{{.EVENTS_ROOT}}/src'
+  format:
+    desc: Format the Python code
+    cmds:
+      - python -m ruff format src tests scripts
+  build:
+    desc: Build and inspect distribution files
+    cmds:
+      - python -m build --no-isolation
+      - python -m twine check --strict dist/*
+      - python tests/check_sdist_contents.py
+  check:
+    desc: Check source, types, distributions and installed packages
+    cmds:
+      - task: test
+      - task: lint
+      - task: build
+      - python -m build --no-isolation --wheel "{{.EVENTS_ROOT}}" --outdir dependency-dist
+      - python scripts/check_wheel.py dist/*.whl dependency-dist/*.whl --events-root "{{.EVENTS_ROOT}}"

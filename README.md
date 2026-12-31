@@ -1,58 +1,92 @@
 # modkit-workers
 
-NEW unpublished source, proposed version0.1.0. MIT attribution is retained.
-Pure root contracts provide explicit HandlerRegistry registration/lookup and acquisition/
-subscription preflight, immutable JobContext, application-owned synchronous/async
-WorkSource hooks, AcquireRequest and bounded WorkerSettings. See
-[the contracts and batch guide](docs/worker-contracts.md) for signatures and validation limits.
-The explicit modkit_workers.runtime.run_batch and run_batch_async operations acquire
-one application-owned batch, execute synchronous or native async hooks sequentially,
-and attempt source shutdown once after acquisition begins. The async operation awaits
-hooks in the caller task; cancellation can interrupt cleanup. Their counts are not
-durable outcome or drain receipts.
-JobWorker/EventWorker, supervisor loops and automatic services remain unavailable.
+Python 3.12+ worker contracts and bounded execution for applications that own
+their job queue. The MIT-licensed package requires `modkit-events>=0.2,<0.3`.
+Events works independently of Workers.
 
-The sole ordinary dependency is modkit-events>=0.2,<0.3. Events and Workers are
-separate generic packages: Workers requires Events; Events works with or without
-Workers. Applications retain business rules, durable work and transaction ownership.
+## Install
 
-Python>=3.12 metadata retains the planned3.12–3.15 Linux/Windows/macOS matrix;
-that matrix and all optional dependencies remain unqualified. Explicit candidate extras:
-redis, sqlalchemy, native, postgresql-psycopg, postgresql-asyncpg, pydantic.
-They select dependencies only and do not promise unreleased adapter functionality.
-SQLAlchemy alone does not select a PostgreSQL driver or aiosqlite. The PostgreSQL
-extras select the existing Events sqlalchemy extra and their named driver only;
-they do not add PostgreSQL support to Events' SQLite-only SQLAlchemy adapter.
-The native extra selects psycopg==3.3.8, matching the current native guard, and
-requires caller-provided libpq 18.6 (pq.version() == 180006) and system setup.
-Dependency resolution does not qualify that runtime profile. The PostgreSQL
-psycopg selector retains a candidate range; native use also requires the native
-extra and its exact profile. No implicit binary installation or driver fallback.
-ERP's older Redis/SQLAlchemy lock compatibility remains unresolved.
+When using GitHub release assets, download the wheels from
+[Events 0.2.0](https://github.com/maxxab/modkit-events/releases/tag/v0.2.0)
+and [Workers 0.1.0](https://github.com/maxxab/modkit-workers/releases/tag/v0.1.0)
+into a clean virtual environment's working directory. Verify their SHA256 values
+against the release notes and install both together.
 
-`modkit_workers.persistence.migrations` exposes immutable SQLResource,
-MigrationDependency, Migration, manifest and read_sql. It never applies SQL,
-creates roles, manages transactions or opens services. W01/W02/W03/W04/W05 SQL
-source, exact grants and a verified manifest are present in this unpublished
-installation-closure candidate. Resource verification is inert; missing resources
-still fail closed. Installation and runtime qualification remain separate gates;
-this candidate is NOT_READY and NOT_RELEASE_QUALIFIED. See
-[installation closure](docs/installation.md) and
-[reader qualification](docs/reader-qualification.md)
-for bounded native evidence and remaining gates; test-only in-memory fixtures
-are not packaged resources. The [job listing guide](docs/job-listing.md) describes W03's
-job-only pagination, complete-page validation, and separate qualification gates.
-The [job acquisition guide](docs/job-acquisition.md) describes W05's retained
-Events claim postimages, fresh coherent material snapshot, and bounded job-only
-native evidence, including a real two-session producer-visibility regression and
-maximum 256-claim/4096-visited pages with small fixture payloads.
+```sh
+python -m pip install --no-index modkit_events-0.2.0-py3-none-any.whl modkit_workers-0.1.0-py3-none-any.whl
+python -m pip check
+```
 
-See docs/package-layout.md for resource framing, ordering, caller receipts and limits.
-The [installation guide](docs/installation.md#bounded-package-checkpoint-9-november-2026)
-records the bounded package and selected installed-test checkpoint. It does not
-qualify the native installation, release, Redis or full 84-cell PostgreSQL matrix.
+## Run one batch
 
-## Resume checkpoint
+```python
+from modkit_events.persistence.models import Capability
+from modkit_workers import AcquireRequest, RenewalOwner
+from modkit_workers.runtime import run_batch
 
-See [the 2026-11-07 shutdown checkpoint](docs/shutdown-checkpoint-20261107.md)
-for the reviewed branch, fresh bounded test evidence, publication blockers and safe restart steps.
+
+class LocalSource:
+    renewal_owner = RenewalOwner.SOURCE
+
+    def acquire(self, request):
+        return ("first", "second")[:request.limit]
+
+    def execute(self, item):
+        print(item)
+
+    def shutdown(self):
+        pass
+
+
+request = AcquireRequest(
+    capabilities=[Capability(command_type="local", schema_version=1)],
+    limit=2,
+    discovery_budget=16,
+)
+assert run_batch(LocalSource(), request) == 2
+```
+
+The source above uses in-memory examples. `run_batch` and `run_batch_async`
+acquire once, execute sequentially and attempt shutdown once after acquisition
+begins. Their counts reflect normal execution returns. A second cancellation
+can interrupt async cleanup. A hook accidentally returning an unstarted Python
+coroutine raises a type error and the runner closes the coroutine.
+
+Use [worker contracts](docs/worker-contracts.md) for registration, validation,
+ownership and failure semantics. Applications supply durable storage, admission
+and authorization, retry limits, lease renewal, cancellation and shutdown policy.
+A Kubernetes restart can repeat a job. Fence stale attempts and reconcile any
+uncertain external effect before retrying. This package supplies no automatic
+external-effect recovery, EventWorker, cluster scheduler or exactly-once delivery.
+
+## Optional integrations
+
+The `native` extra requests Events' native profile. Install it in a separate
+environment if the application uses a different driver. This version requires
+psycopg 3.3.8 binary and libpq 18.6. Never bypass profile checks. The optional
+`redis`, `sqlalchemy`, `postgresql-psycopg`, `postgresql-asyncpg` and `pydantic`
+extras select dependencies. They do not provide a service or general PostgreSQL
+support through the Events SQLite SQLAlchemy adapter.
+
+The [native JobWorker](docs/native-worker-runtime.md) is an experimental,
+single-slot synchronous worker restricted to database-local handlers and
+absent protected material. [Recovery](docs/native-recovery.md) requires a
+supported interpreter, driver and application-owned database authority.
+External calls, GPU inference and automatic retries after an uncertain commit
+are outside this profile. Production runtime and failure recovery qualification
+remain open. Earlier checkpoints in the native guides describe specific test
+revisions and bounded results.
+
+[Migration resources](docs/installation.md) expose SQL to the application.
+Importing Workers never installs a schema or starts a service. Windows tests
+cover portable APIs and explicit refusal of the unsupported migration reader.
+See the [PostgreSQL checks](docs/postgresql-ci.md) for installation, rollback,
+receipt and role coverage.
+
+## Verify a checkout
+
+Use a clean Events checkout at the commit in `scripts/ci_dependency.json`,
+Go Task and a Python virtual environment. Run `task setup` and then
+`task check EVENTS_ROOT=/path/to/modkit-events`. The installed-wheel tests
+create a fresh environment and require package-index access. GitHub Actions
+runs the separate disposable PostgreSQL fixture.
