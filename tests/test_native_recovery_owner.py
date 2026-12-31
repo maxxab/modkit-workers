@@ -980,3 +980,38 @@ def test_s2_later_fault_preserves_acknowledged_history(monkeypatch, failure):
     with pytest.raises(RuntimeError, match="once-only"):
         o.run(stop_event=Event())
     assert len(api.events) == count
+
+
+@pytest.mark.requires_scalar_profile
+@pytest.mark.parametrize("stage", ["factory", "exit", "entry_and_exit"])
+def test_recovery_refuses_deferred_authority_without_leaking_or_losing_cleanup(monkeypatch, stage):
+    o, lane, app, events = owner(monkeypatch, [page(visited=0, cursor=None, exhausted=True)])
+
+    async def deferred():
+        raise AssertionError("must not run")
+
+    result = deferred()
+
+    class Authority:
+        def __enter__(self):
+            if stage == "entry_and_exit":
+                return True
+
+        def __exit__(self, *exc):
+            return result
+
+    authority = Authority()
+    app.authorize_root = lambda *args: result if stage == "factory" else authority
+    try:
+        snap = o.run(stop_event=Event())
+        assert not snap.ready and snap.phase == module().RecoveryPhase.FAILED
+        assert snap.committed_pages == (1 if stage == "exit" else 0)
+        if stage != "exit":
+            assert "begin" not in events
+        if stage != "factory":
+            assert snap.cleanup_unresolved and snap.unresolved and not snap.clean_stop
+            assert o._authority is authority
+            assert "close" not in events
+        assert result.cr_frame is None
+    finally:
+        result.close()

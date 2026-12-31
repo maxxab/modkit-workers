@@ -11,7 +11,7 @@ from threading import Event, RLock
 from time import monotonic
 
 from . import native_recovery_setup as _setup
-from ._hook_results import close_unstarted
+from ._hook_results import close_unstarted, require_sync_context
 from ._native_recovery_lifecycle import _build_snapshot, _project_page, _RecoveryMaterialLease
 from .native_recovery_contracts import (
     UINT64_MAX,
@@ -314,7 +314,7 @@ class JobRecoveryOwner:
             outcome=RecoveryPageOutcome.PENDING,
             native=True,
         )
-        entered = began = committed = False
+        entered = began = committed = exit_failed = False
         authority = None
         failed = False
         reason = RecoveryReason.AUTHORITY_REJECTED
@@ -323,11 +323,12 @@ class JobRecoveryOwner:
             authority = self._application.authorize_root(
                 self._resources.connection, self._config.namespace
             )
+            require_sync_context(authority)
             entry = authority.__enter__()
             entered = True
+            self._authority = authority
             _require_none(entry)
             entry = None
-            self._authority = authority
             self._check()
             reason = RecoveryReason.ROOT_UNKNOWN
             began = True  # Unknown begin return still retains this liability.
@@ -354,11 +355,11 @@ class JobRecoveryOwner:
                     # No suppression semantics: failure remains sticky, no traceback retention.
                     disposition = authority.__exit__(None, None, None)
                     if disposition is not None and disposition is not False:
+                        close_unstarted(disposition)
                         raise ValueError("Recovery authority cannot suppress failures")
                 except BaseException:
-                    failed = True
-                    if committed:
-                        reason = RecoveryReason.AUTHORITY_EXIT_FAILED
+                    failed = exit_failed = True
+                    reason = RecoveryReason.AUTHORITY_EXIT_FAILED
                 else:
                     self._authority = None
             # Unknown root keeps its host authority lifetime and owner alive.
@@ -366,7 +367,7 @@ class JobRecoveryOwner:
         if failed:
             if began and not committed:
                 self._status(outcome=RecoveryPageOutcome.UNKNOWN)
-            self._failed(reason, unknown=began, cleanup=committed)
+            self._failed(reason, unknown=began or exit_failed, cleanup=committed or exit_failed)
             if not began:
                 self._page_reserved = False
             return

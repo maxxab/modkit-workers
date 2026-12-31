@@ -8,7 +8,7 @@ from __future__ import annotations
 from contextlib import AbstractContextManager
 from typing import TYPE_CHECKING, Protocol, cast
 
-from ._hook_results import close_unstarted
+from ._hook_results import close_unstarted, require_sync_context
 
 if TYPE_CHECKING:
     from modkit_events.persistence.native_sync import ManagedConnection
@@ -155,6 +155,7 @@ def _invoke_application(application, handler, connection, root_xid, context, lea
     try:
         try:
             binding = application.bind(root, context)
+            require_sync_context(binding)
             bound = binding.__enter__()
             try:
                 _require_bound_job(bound)

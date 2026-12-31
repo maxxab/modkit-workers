@@ -281,7 +281,7 @@ def invalid_binding_result(kind, trace):
     return 1
 
 
-@pytest.mark.parametrize("stage", ["enter", "exit"])
+@pytest.mark.parametrize("stage", ["factory", "enter", "exit"])
 @pytest.mark.parametrize("kind", ["coroutine", "generator", "awaitable", "invalid"])
 def test_nonsynchronous_binding_rejects_before_handler_or_success(stage, kind):
     m = module()
@@ -308,13 +308,13 @@ def test_nonsynchronous_binding_rejects_before_handler_or_success(stage, kind):
     class App:
         def bind(self, root, context):
             roots.append(root)
-            return Binding()
+            return invalid if stage == "factory" else Binding()
 
     try:
         assert m._invoke_application(
             App(), lambda context: trace.append("handler"), object(), 42, object(), lease
         ) == (False, None)
-        assert trace == (["exit"] if stage == "enter" else ["handler", "exit"])
+        assert trace == {"factory": [], "enter": ["exit"], "exit": ["handler", "exit"]}[stage]
         if kind == "coroutine":
             assert invalid.cr_frame is None
         elif kind == "generator":
