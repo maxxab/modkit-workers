@@ -49,6 +49,7 @@
 - **packaging:** resolve the native driver through the verified Events release ([8030c7310e71](https://github.com/maxxab/modkit-workers/commit/8030c7310e712fd484049e37d5f5c44bd2d33ecd))
 - **native:** preserve suspended application work on invalid returns ([c6de4d54b57a](https://github.com/maxxab/modkit-workers/commit/c6de4d54b57a9126c78e62395f1926cd396cf3ff))
 - **recovery:** reject deferred bindings and retain uncertain authority cleanup ([141b31f3ee4a](https://github.com/maxxab/modkit-workers/commit/141b31f3ee4a6a1eebe4c534853aa84cbbd0061b))
+- **release:** verify pinned Workers archives on Ubuntu 22.04 from main ([1cd0699d4725](https://github.com/maxxab/modkit-workers/commit/1cd0699d4725c1a2792832e5fc57b5c2ab5e51ab))
 
 ### Documentation
 
