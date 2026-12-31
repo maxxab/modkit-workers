@@ -19,7 +19,7 @@ jobs:
         with:
           persist-credentials: false
           repository: maxxab/modkit-events
-          ref: bf05dd8aa9ba753c3b53fe74c9fe77dbd76db32c
+          ref: 230b6ffbe196655ff49a396020180aff280c8bb0
           path: .ci-standards
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
@@ -34,7 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$HEAD"
-          test "$(git -C .ci-standards rev-parse HEAD)" = bf05dd8aa9ba753c3b53fe74c9fe77dbd76db32c
+          test "$(git -C .ci-standards rev-parse HEAD)" = 230b6ffbe196655ff49a396020180aff280c8bb0
           if [ "$EVENT_NAME" = pull_request ]; then
             BASE=$(git merge-base "$PR_BASE" "$HEAD")
           elif [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
@@ -76,7 +76,7 @@ jobs:
         with:
           persist-credentials: false
           repository: maxxab/modkit-events
-          ref: bf05dd8aa9ba753c3b53fe74c9fe77dbd76db32c
+          ref: 230b6ffbe196655ff49a396020180aff280c8bb0
           path: .ci-events
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
@@ -104,7 +104,11 @@ jobs:
         run: python scripts/check_wheel.py dist/*.whl dependency-dist/*.whl --events-root .ci-events --expect-profile "$EXPECTED_PROFILE"
 
   postgres-composition:
-    name: Fresh PostgreSQL 17 Workers composition
+    name: Fresh PostgreSQL 17 Workers composition / ${{ matrix.python }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12.3', '3.13.5']
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     services:
@@ -131,12 +135,12 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
-          python-version: '3.13.5'
+          python-version: ${{ matrix.python }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
           repository: maxxab/modkit-events
-          ref: bf05dd8aa9ba753c3b53fe74c9fe77dbd76db32c
+          ref: 230b6ffbe196655ff49a396020180aff280c8bb0
           path: .ci-events
       - name: Build and audit the exact installed pair
         run: |
@@ -152,8 +156,8 @@ jobs:
           own = list(Path("dist").glob("*.whl"))
           events = list(Path("dependency-dist").glob("*.whl"))
           assert len(own) == len(events) == 1
-          audit_wheel(Path.cwd(), own[0], "0.1.0")
-          audit_wheel(Path(".ci-events"), events[0], "0.2.0", "modkit_events")
+          audit_wheel(Path.cwd(), own[0], "0.1.1")
+          audit_wheel(Path(".ci-events"), events[0], "0.2.1", "modkit_events")
           PY_AUDIT
       - name: Check a fresh outside-checkout installed package
         shell: bash
@@ -165,7 +169,7 @@ jobs:
           python -m pip download --only-binary=:all: --dest "$STAGE/drivers" 'psycopg[binary]==3.3.8'
           "$STAGE/venv/bin/python" -m pip install --no-index --find-links "$STAGE/drivers" dependency-dist/*.whl "$(realpath dist/*.whl)[native]"
           "$STAGE/venv/bin/python" -m pip check
-          cp scripts/check_postgres.py "$STAGE/check_postgres.py"
+          cp scripts/check_postgres.py scripts/worker_fixture.py scripts/check_process_loss.py "$STAGE/"
           cp scripts/ci_dependency.json "$STAGE/ci_dependency.json"
           cd "$STAGE"
           "$STAGE/venv/bin/python" -I -B check_postgres.py

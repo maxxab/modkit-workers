@@ -265,3 +265,34 @@ def test_readiness_profiles_require_ordered_component_receipts(failure):
     else:
         with pytest.raises(AssertionError):
             module.check_readiness_receipts(connection, event, worker)
+
+
+def test_disposable_fixture_runs_renewal_and_recovery_only_after_restricted_checks():
+    import inspect
+
+    checker = load_script()
+    workflow = (SCRIPT.parents[1] / ".github/workflows/ci.yml").read_text()
+    job = workflow.split("  postgres-composition:\n", 1)[1]
+    assert "scripts/worker_fixture.py" in job
+    assert "scripts/check_process_loss.py" in job
+    source = inspect.getsource(checker.main)
+    assert source.index("require_ci_environment") < source.index("from worker_fixture import")
+    assert source.index("restricted_checks(") < source.index("exercise_worker()")
+    assert source.index("exercise_worker()") < source.index('"check_process_loss.py"')
+    assert "check=True" in source and "timeout=100" in source
+    fixture = inspect.getsource(checker.bootstrap)
+    assert "CREATE TABLE public.worker_effects" in fixture
+    assert "GRANT INSERT, SELECT ON TABLE public.worker_effects TO modkit_runtime" in fixture
+
+
+def test_live_checks_cover_both_exact_linux_recovery_profiles():
+    import inspect
+
+    checker = load_script()
+    workflow = (SCRIPT.parents[1] / ".github/workflows/ci.yml").read_text()
+    job = workflow.split("  postgres-composition:\n", 1)[1]
+    assert "python: ['3.12.3', '3.13.5']" in job
+    assert "python-version: ${{ matrix.python }}" in job
+    assert "tuple(sys.version_info[:3]) not in ((3, 12, 3), (3, 13, 5))" in inspect.getsource(
+        checker.main
+    )

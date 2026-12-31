@@ -7,6 +7,7 @@ connection string, native authorization packet, or secret is accepted.
 import importlib.metadata
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -124,6 +125,14 @@ def bootstrap(psycopg):
                     )
                 )
             connection.execute("GRANT CREATE ON DATABASE modkit_workers_ci TO modkit_owner")
+            # Fixture-only business writes use the same transaction as E10.
+            connection.execute(
+                "CREATE TABLE public.worker_effects(work_id uuid PRIMARY KEY, attempt int NOT NULL)"
+            )
+            connection.execute("GRANT USAGE ON SCHEMA public TO modkit_runtime")
+            connection.execute(
+                "GRANT INSERT, SELECT ON TABLE public.worker_effects TO modkit_runtime"
+            )
     print("PASS fresh PostgreSQL 17 fixture bootstrap; privileged connection closed")
 
 
@@ -313,9 +322,11 @@ def main():
         or not sys.flags.isolated
         or sys.flags.optimize
         or sys.platform != "linux"
-        or tuple(sys.version_info[:3]) != (3, 13, 5)
+        or tuple(sys.version_info[:3]) not in ((3, 12, 3), (3, 13, 5))
     ):
-        raise ValueError("isolated non-optimized Linux Python 3.13.5 without arguments required")
+        raise ValueError(
+            "isolated non-optimized Linux Python 3.12.3 or 3.13.5 without arguments required"
+        )
     import modkit_events
     import psycopg
     from modkit_events.persistence import migrations as events
@@ -326,8 +337,8 @@ def main():
     prefix = Path(sys.prefix).resolve()
     assert sys.prefix != sys.base_prefix
     for module, name, version in (
-        (modkit_events, "modkit-events", "0.2.0"),
-        (modkit_workers, "modkit-workers", "0.1.0"),
+        (modkit_events, "modkit-events", "0.2.1"),
+        (modkit_workers, "modkit-workers", "0.1.1"),
     ):
         assert Path(module.__file__).resolve().is_relative_to(prefix)
         assert importlib.metadata.version(name) == version
@@ -377,12 +388,18 @@ def main():
             ).fetchone() == (2,)
         assert observer_state(psycopg) == ((True, True), [event_values, worker_values])
     restricted_checks(psycopg, event_values, worker_values)
+    # Only the staged test helpers may be imported from this directory.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from worker_fixture import exercise_worker
+
+    exercise_worker()
+    subprocess.run([sys.executable, "-I", "-B", "check_process_loss.py"], check=True, timeout=100)
     print(
         "PASS synthetic installed Workers-over-Events composition; migration:",
         worker.migration_digest,
     )
     print(
-        "Not managed native transport, job runtime, recovery/fault, deployment or release qualification."
+        "This covers the tested local transactions only. External effects and deployment are excluded."
     )
 
 

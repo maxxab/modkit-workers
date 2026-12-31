@@ -271,7 +271,7 @@ def test_native_extra_selects_the_verified_events_driver():
     config = tomllib.loads((SCRIPTS.parent / "pyproject.toml").read_text())
     dependencies = config["project"]["optional-dependencies"]["native"]
     assert [Requirement(item) for item in dependencies] == [
-        Requirement("modkit-events[native]>=0.2,<0.3")
+        Requirement("modkit-events[native]>=0.2.1,<0.3")
     ]
 
 
@@ -293,3 +293,27 @@ def test_publishing_verifies_archives_before_using_a_separate_trusted_job():
     assert "pypa/gh-action-pypi-publish@" in publish
     for name in ("wheel_sha256", "sdist_sha256"):
         assert "inputs." + name in verify and "inputs." + name in publish
+
+
+def test_release_pair_matches_checkers_and_publisher():
+    import tomllib
+
+    from packaging.requirements import Requirement
+
+    root = SCRIPTS.parent
+    project = tomllib.loads((root / "pyproject.toml").read_text())["project"]
+    worker = project["version"]
+    event = json.loads((SCRIPTS / "ci_dependency.json").read_text())["version"]
+    dependencies = [*project["dependencies"]]
+    for extra in project["optional-dependencies"].values():
+        dependencies.extend(extra)
+    for dependency in map(Requirement, dependencies):
+        if dependency.name == "modkit-events":
+            assert event in dependency.specifier
+            assert "0.2.0" not in dependency.specifier
+    for filename in ("check_installation.py", "check_postgres.py", "check_wheel.py"):
+        assert f'"{worker}"' in (SCRIPTS / filename).read_text()
+    assert f'"{event}"' in (SCRIPTS / "check_postgres.py").read_text()
+    workflow = (root / ".github/workflows/release.yml").read_text()
+    assert f"modkit_workers-{worker}-py3-none-any.whl" in workflow
+    assert f"modkit_workers-{worker}.tar.gz" in workflow

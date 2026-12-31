@@ -33,7 +33,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
-          python-version: '3.12'
+          python-version: '3.12.3'
       - id: source
         name: Check integrated commit, exact version and Events dependency
         run: |
@@ -44,7 +44,7 @@ jobs:
           import json, os, re, tomllib
           project = tomllib.load(open("pyproject.toml", "rb"))["project"]
           assert project["name"] == "modkit-workers"
-          assert project["version"] == "0.1.0"
+          assert project["version"] == "0.1.1"
           assert os.environ["GITHUB_REF_NAME"] == "v" + project["version"]
           pin = json.load(open("scripts/ci_dependency.json"))["commit"]
           assert re.fullmatch("[0-9a-f]{40}", pin)
@@ -68,7 +68,7 @@ jobs:
             --limit 1 --json conclusion --jq '.[0].conclusion' | grep -Fx success
           test "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = false
           gh release download "$GITHUB_REF_NAME" --dir release-dist \
-            --pattern modkit_workers-0.1.0-py3-none-any.whl --pattern modkit_workers-0.1.0.tar.gz
+            --pattern modkit_workers-0.1.1-py3-none-any.whl --pattern modkit_workers-0.1.1.tar.gz
       - name: Verify hashes and test the installed wheel against the pinned Events revision
         env:
           WHEEL: ${{ inputs.wheel_sha256 }}
@@ -76,8 +76,8 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$WHEEL" =~ ^[0-9a-f]{64}$ && "$SDIST" =~ ^[0-9a-f]{64}$ ]]
-          printf '%s  %s\n' "$WHEEL" release-dist/modkit_workers-0.1.0-py3-none-any.whl \
-            "$SDIST" release-dist/modkit_workers-0.1.0.tar.gz | sha256sum --check --strict
+          printf '%s  %s\n' "$WHEEL" release-dist/modkit_workers-0.1.1-py3-none-any.whl \
+            "$SDIST" release-dist/modkit_workers-0.1.1.tar.gz | sha256sum --check --strict
           python -m pip install -r requirements-dev.txt
           python -m twine check --strict release-dist/*
           python -m build --no-isolation --sdist --outdir source-check
@@ -118,8 +118,8 @@ jobs:
           import hashlib, os, pathlib
           root = pathlib.Path("release-dist")
           expected = {
-              "modkit_workers-0.1.0-py3-none-any.whl": os.environ["WHEEL"],
-              "modkit_workers-0.1.0.tar.gz": os.environ["SDIST"],
+              "modkit_workers-0.1.1-py3-none-any.whl": os.environ["WHEEL"],
+              "modkit_workers-0.1.1.tar.gz": os.environ["SDIST"],
           }
           if {path.name for path in root.iterdir()} != set(expected):
               raise SystemExit("Unexpected archive inventory")

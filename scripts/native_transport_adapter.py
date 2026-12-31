@@ -358,7 +358,7 @@ class Adapter:
             "277147dbaeef067c7dddee516aef44e5b21e09745141edd428ba395648bf93b2",
         )
         installer = _support(
-            "check_postgres", "fa71a090fa00f9ffd20224e3a16544542ddeeccd62aff53f78e291bfa1dddb44"
+            "check_postgres", "af42156cce568b15c4282028d6ab6aa75ee3bdfbc79135786ea388665bc63a3a"
         )
         facts, site, files = _verified_inputs(events_wheel, workers_wheel, helper)
         self.helper, self.installer = helper, installer

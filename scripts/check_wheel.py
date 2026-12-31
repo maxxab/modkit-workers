@@ -187,7 +187,7 @@ def main():
 
     pin = verify_dependency(root, args.events_root.resolve())
     wheel, events = args.wheel.resolve(), args.events_wheel.resolve()
-    hashes = audit_wheel(root, wheel, "0.1.0")
+    hashes = audit_wheel(root, wheel, "0.1.1")
     hashes.update(audit_wheel(args.events_root.resolve(), events, pin["version"], "modkit_events"))
     with tempfile.TemporaryDirectory(prefix="modkit-workers-wheel-") as directory:
         temp = Path(directory)

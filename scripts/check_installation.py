@@ -20,7 +20,7 @@ def main():
     expected = json.loads(Path("expected.json").read_text())
     site = Path(sysconfig.get_path("purelib")).resolve()
     rows = {}
-    for component, version in (("workers", "0.1.0"), ("events", expected["events"]["version"])):
+    for component, version in (("workers", "0.1.1"), ("events", expected["events"]["version"])):
         package = "modkit_" + component
         require(
             importlib.metadata.version("modkit-" + component) == version,

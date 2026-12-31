@@ -1,6 +1,6 @@
 {
   "repository": "maxxab/modkit-events",
-  "commit": "bf05dd8aa9ba753c3b53fe74c9fe77dbd76db32c",
-  "version": "0.2.0",
+  "commit": "230b6ffbe196655ff49a396020180aff280c8bb0",
+  "version": "0.2.1",
   "migration_digest": "0a17c42c4abaade875770ddc587a3c80347259e2e29d4ad13a308cc244b9fe67"
 }
