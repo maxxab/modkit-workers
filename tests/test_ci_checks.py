@@ -278,8 +278,16 @@ def test_native_extra_selects_the_verified_events_driver():
 def test_publishing_verifies_archives_before_using_a_separate_trusted_job():
     workflow = (SCRIPTS.parent / ".github/workflows/release.yml").read_text()
     assert "workflow_dispatch:" in workflow
-    assert "github.ref_type == 'tag'" in workflow
     verify, publish = workflow.split("  publish:\n")
+    assert "github.ref == 'refs/heads/main'" in verify
+    assert "runs-on: ubuntu-22.04" in verify
+    assert "RELEASE_TAG: v0.1.1" in verify
+    assert "RELEASE_SHA: f562a5a6260c6dd5e33f2a266fe72b6d6998d1de" in verify
+    assert "ref: ${{ env.RELEASE_SHA }}" in verify
+    assert 'git rev-parse "refs/tags/$RELEASE_TAG^{commit}"' in verify
+    assert '--commit "$RELEASE_SHA" --event push --branch main' in verify
+    assert 'gh release download "$RELEASE_TAG"' in verify
+    assert "$GITHUB_REF_NAME" not in verify
     assert "id-token: write" not in verify and "id-token: write" in publish
     assert "git merge-base --is-ancestor" in verify
     assert "gh run list --workflow ci.yml" in verify

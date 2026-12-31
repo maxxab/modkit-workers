@@ -17,8 +17,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.repository == 'maxxab/modkit-workers' && github.ref_type == 'tag'
-    runs-on: ubuntu-latest
+    if: github.repository == 'maxxab/modkit-workers' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    env:
+      RELEASE_TAG: v0.1.1
+      RELEASE_SHA: f562a5a6260c6dd5e33f2a266fe72b6d6998d1de
     timeout-minutes: 15
     permissions:
       actions: read
@@ -28,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ env.RELEASE_SHA }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
@@ -38,14 +41,16 @@ jobs:
         name: Check integrated commit, exact version and Events dependency
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+          test "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")" = "$RELEASE_SHA"
+          git merge-base --is-ancestor "$RELEASE_SHA" "$GITHUB_SHA"
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main
           python - <<'PY'
           import json, os, re, tomllib
           project = tomllib.load(open("pyproject.toml", "rb"))["project"]
           assert project["name"] == "modkit-workers"
           assert project["version"] == "0.1.1"
-          assert os.environ["GITHUB_REF_NAME"] == "v" + project["version"]
+          assert os.environ["RELEASE_TAG"] == "v" + project["version"]
           pin = json.load(open("scripts/ci_dependency.json"))["commit"]
           assert re.fullmatch("[0-9a-f]{40}", pin)
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
@@ -63,11 +68,11 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          test "$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
-          gh run list --workflow ci.yml --commit "$GITHUB_SHA" --event push --branch main \
+          test "$(gh api "repos/$GH_REPO/commits/$RELEASE_TAG" --jq .sha)" = "$RELEASE_SHA"
+          gh run list --workflow ci.yml --commit "$RELEASE_SHA" --event push --branch main \
             --limit 1 --json conclusion --jq '.[0].conclusion' | grep -Fx success
-          test "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = false
-          gh release download "$GITHUB_REF_NAME" --dir release-dist \
+          test "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" = false
+          gh release download "$RELEASE_TAG" --dir release-dist \
             --pattern modkit_workers-0.1.1-py3-none-any.whl --pattern modkit_workers-0.1.1.tar.gz
       - name: Verify hashes and test the installed wheel against the pinned Events revision
         env:
@@ -90,7 +95,7 @@ jobs:
       - id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: verified-workers-${{ github.sha }}
+          name: verified-workers-${{ env.RELEASE_SHA }}
           path: release-dist/*
           if-no-files-found: error
           retention-days: 7
